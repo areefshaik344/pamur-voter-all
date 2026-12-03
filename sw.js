@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pamur-voter-all-v7';
+const CACHE_NAME = 'pamur-voter-all-v8';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
