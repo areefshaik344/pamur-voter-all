@@ -755,6 +755,13 @@ tr.sel td:first-child{box-shadow:inset 3px 0 0 #059669}
 .tag-done{background:#dcfce7!important;color:#15803d!important;border-color:#86efac!important;font-weight:800!important}
 .bchip-mkdone{background:#059669!important;color:#fff!important;border-color:#047857!important;font-weight:800!important}
 .bchip-togdone{background:#ecfdf5!important;color:#047857!important;border-color:#a7f3d0!important;font-weight:700!important}
+.fdonebtn{height:28px;padding:0 10px;border-radius:6px;font:700 11.5px system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:3px;border:1px solid #10b981;background:#ecfdf5;color:#047857;margin-right:6px;-webkit-tap-highlight-color:transparent;transition:transform .1s,background-color .14s}
+.fdonebtn:active{transform:scale(.95)}
+.fdonebtn.is-done{background:#059669!important;color:#fff!important;border-color:#047857!important}
+.bdonequick{background:#059669!important;color:#fff!important;border:1px solid #047857!important;border-radius:8px!important;padding:6px 12px!important;font:800 12px system-ui!important;cursor:pointer!important;white-space:nowrap!important;min-height:36px!important}
+.bdonequick:active{transform:scale(.95)}
+.bartop-actions{display:inline-flex;align-items:center;gap:6px}
+.famlabel{cursor:pointer}
 </style>
 </head>
 <body>
@@ -850,7 +857,7 @@ setTimeout(function(){var p=gEl("gpin");if(p&&!unlocked()){try{p.focus()}catch(e
 </div>
 <div id="lb"><img id="lbi" alt=""><div id="lbt"></div></div>
 <div id="bar">
-<div class="bartop"><span id="sc"></span><button class="bclear" id="um">Clear marks</button></div>
+<div class="bartop"><span id="sc"></span><div class="bartop-actions"><button type="button" class="bdonequick" id="quickmarkdone">✓ Complete Family</button><button class="bclear" id="um">Clear marks</button></div></div>
 <div class="btabs">
 <button class="btab on" data-tab="status">Status</button>
 <button class="btab" data-tab="party">Party</button>
@@ -963,6 +970,26 @@ function doneFamsSave(){
 }
 let hideDoneFams = false;
 try { hideDoneFams = localStorage.getItem('pamur_hide_done_fams') === '1'; } catch(e){}
+function toggleFamDoneByName(name){
+  if (!name) return;
+  const wm = name.match(/^W(\d+) · (.+)$/);
+  const raw = wm ? wm[2] : name;
+  const has = doneFams.has(name) || doneFams.has(raw);
+  if (has) {
+    doneFams.delete(name);
+    doneFams.delete(raw);
+    showToast('Reopened family "' + raw + '"');
+  } else {
+    doneFams.add(name);
+    doneFams.add(raw);
+    showToast('Family "' + raw + '" marked Complete ✓');
+  }
+  doneFamsSave();
+  refreshFam();
+  render(true);
+}
+window.toggleFamDoneByName = toggleFamDoneByName;
+
 function toggleHideDone(){
   hideDoneFams = !hideDoneFams;
   try { localStorage.setItem('pamur_hide_done_fams', hideDoneFams ? '1' : '0'); } catch(e){}
@@ -1281,7 +1308,7 @@ function filt(ignoreHideDone){const q=$('q').value.trim().toLowerCase(),f=$('fam
 return D.filter(r=>{
 if(!ignoreHideDone && hideDoneFams){
   const fm=fams[r.s];
-  if(fm && doneFams.has(fm)) return false;
+  if(fm && (doneFams.has(fm) || doneFams.has('W' + r.w + ' · ' + fm))) return false;
 }
 const m=flg[r.s]||{};if(vv==='d'&&!m.d)return false;if(vv==='u'&&!m.u)return false;if(vv==='o'&&!m.o)return false;if(vv==='t'&&!m.t)return false;if(vv==='any'&&!(m.d||m.u||m.o||m.t))return false;if(vv==='none'&&(m.d||m.u||m.o||m.t))return false;
 const pv=pty[r.s];if(vv[0]==='p'){if(vv==='pHas'&&!pv)return false;if(vv==='pNone'&&pv)return false;if(vv!=='p'&&vv!=='pHas'&&vv!=='pNone'&&pv!==vv.slice(1))return false;}const cv=cst[r.s];if(vv[0]==='c'){if(vv==='cHas'&&!cv)return false;if(vv==='cNone'&&cv)return false;if(vv==='cOther'){if(!_isOtherC(cv))return false;}else if(vv!=='c'&&vv!=='cHas'&&vv!=='cNone'&&cv!==vv.slice(1))return false;}if(m.d&&!SFLIST.d&&vv!=='d')return false;const _hm=!!(m.d||m.u||m.o||m.t);if(_hm){if(!((m.d&&(SFLIST.d||vv==='d'))||(m.u&&SFLIST.u)||(m.o&&SFLIST.o)||(m.t&&SFLIST.t)))return false}else if(!SFLIST.none)return false;if(pv){const _pk=(pv in PFLIST)?pv:'Others';if(!PFLIST[_pk])return false}else if(!PFLIST.none)return false;if(cv){const _ck=(cv in CFLIST)?cv:'Other';if(!CFLIST[_ck])return false}else if(!CFLIST['none'])return false;if(!GLIST[r.g])return false;
@@ -1291,7 +1318,7 @@ if(q){const _hVar = r.h ? (r.h + ' ' + r.h.replace(/[\/-]/g, ' ') + ' ' + r.h.re
 function mcard(r){
 const ck=sel.has(r.s)?'checked':'';
 const _dm=(mob[r.s]||'').replace(/\D/g,'');const _wam=_dm.length>=10?'<a class="walink" href="https://wa.me/91'+_dm.slice(-10)+'" target="_blank" onclick="event.stopPropagation()" title="WhatsApp Chat" aria-label="WhatsApp"><svg viewBox="0 0 24 24" width="13" height="13" fill="#25d366"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/></svg></a>':'';const mobm=mob[r.s]?'<a class="moblink" href="tel:'+esc(mob[r.s])+'" onclick="event.stopPropagation()"><svg class="mico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg> '+esc(mob[r.s])+'</a>'+_wam:'';
-const _isDone=!!(fams[r.s]&&doneFams.has(fams[r.s]));const famm=fams[r.s]?('<span class="famlabel'+(_isDone?' famdone':'')+'">'+(_isDone?'✓ ':'')+esc(fams[r.s])+'</span>'):'';
+const _rawFam=fams[r.s]||'';const _isDone=!!(_rawFam&&(doneFams.has(_rawFam)||doneFams.has('W'+r.w+' · '+_rawFam)));const famm=_rawFam?('<span class="famlabel'+(_isDone?' famdone':'')+'" title="Tap to toggle family complete" onclick="event.stopPropagation();toggleFamDoneByName(\''+esc(_rawFam)+'\')">'+(_isDone?'✓ ':'')+esc(_rawFam)+'</span>'):'';
 const lmm=lmk[r.s]?'<span class="lmt">'+esc(lmk[r.s])+'</span>':'';
 const _ep=r.e?'<span class="mepic">'+esc(r.e)+'</span>':'';const _loc=lmm?('📍'+lmm):(r.h?'📍'+esc(r.h):'');const meta=[[r.rt&&r.rt[0]?esc(r.rt[0])+' '+esc(r.rn):'',famm].filter(Boolean).join(' · '),_loc,[_ep,mobm].filter(Boolean).join('')].filter(Boolean);
 const slipBtn=(flg[r.s]&&flg[r.s].d)?'':'<button type="button" class="slipicon" onclick="event.stopPropagation();openSlip('+r.s+')" title="Voter slip">Slip</button>';
@@ -1361,6 +1388,20 @@ if($('cstrip'))$('cstrip').scrollLeft=_csScroll;
 const _togC=v=>{const f=$('mkf');f.value=(!v||f.value===v)?'':v;renderLimit=PAGE_SIZE;render();if(activeWard==='all'&&f.value&&nextUnloadedWard()){_searchGen++;streamRemainingWards(_searchGen);}};
 if($('allcbadge'))$('allcbadge').onclick=()=>_togC('');
 if($('hidedonebadge'))$('hidedonebadge').onclick=()=>toggleHideDone();
+if($('quickmarkdone'))$('quickmarkdone').onclick=()=>{
+  if(!sel.size)return alert('Select voters first');
+  const pickedFams=new Set(Array.from(sel).map(s=>fams[s]).filter(Boolean));
+  if(!pickedFams.size)return alert('Selected voters have no family name yet. Assign a family name first.');
+  pickedFams.forEach(fn=>{
+    doneFams.add(fn);
+    const wm=fn.match(/^W(\d+) · (.+)$/);
+    if(wm)doneFams.add(wm[2]);
+  });
+  doneFamsSave();
+  refreshFam();
+  render(true);
+  showToast('Marked ' + pickedFams.size + ' family(s) Complete ✓');
+};
 if($('unmappedbadge'))$('unmappedbadge').onclick=()=>{const f=$('fam');f.value=(f.value==='__none'?'':'__none');updFamHl();onFilterChanged();};
 if($('mbadge'))$('mbadge').onclick=()=>_togC('cMuslim');
 if($('ambadge'))$('ambadge').onclick=()=>_togC('cArya Maratha');
@@ -1405,7 +1446,9 @@ if(v==='v'){
       const scopeW = wm ? Number(wm[1]) : (isX ? 0 : (activeWard === 'all' ? 0 : activeWard));
       const liveFullCnt = fullGroup.filter(r => !(flg[r.s] && flg[r.s].d)).length;
       const totCnt = isX ? Math.max(liveFullCnt, (xfams[rawFam] || []).filter(s => !(flg[s] && flg[s].d)).length) : liveFullCnt;
-      slipBtnHtml = '<button type="button" class="fslipbtn" data-fam="' + esc(rawFam) + '" data-fw="' + scopeW + '" onclick="event.stopPropagation();openFamilySlip(this.dataset.fam, Number(this.dataset.fw))">👨‍👩‍👧‍👦 స్లిప్పులు (' + totCnt + ')</button>';
+      const isFamDone = doneFams.has(rawFam) || doneFams.has(x);
+      const doneBtnHtml = '<button type="button" class="fdonebtn' + (isFamDone ? ' is-done' : '') + '" data-fam="' + esc(rawFam) + '" onclick="event.stopPropagation();toggleFamDoneByName(this.dataset.fam)">' + (isFamDone ? '✓ Done' : 'Mark Done ✓') + '</button>';
+      slipBtnHtml = doneBtnHtml + ' <button type="button" class="fslipbtn" data-fam="' + esc(rawFam) + '" data-fw="' + scopeW + '" onclick="event.stopPropagation();openFamilySlip(this.dataset.fam, Number(this.dataset.fw))">👨‍👩‍👧‍👦 స్లిప్పులు (' + totCnt + ')</button>';
     }
     const head='<div class="hcard"><h3><label class="gall" data-gsel="'+esc(x)+'"><input type="checkbox" data-ind="'+(ind?1:0)+'"'+(allCk?' checked':'')+'> '+(v==='h'?'House ':'Family: ')+esc(x)+'</label>'+(slipBtnHtml?'<span class="stats">'+slipBtnHtml+'</span>':'')+'</h3>';
     const body=gm.map(mcard).join('');
@@ -1507,7 +1550,12 @@ $('q').addEventListener('input',()=>{$('qclr').style.display=$('q').value?'flex'
 $('qclr').onclick=()=>{clearTimeout(_rt);$('q').value='';$('qclr').style.display='none';_searchGen++;setAllProg('');render();$('q').focus();};
 document.addEventListener('change',e=>{const box=e.target.closest('label[data-gsel] input');if(!box)return;const key=e.target.closest('label[data-gsel]').dataset.gsel;const on=e.target.checked;const vk=$('view').value==='h'?'h':'f';
 const ids=filt().filter(r=>groupKeyFor(r,vk)===key).map(r=>r.s);
-ids.forEach(s=>on?sel.add(s):sel.delete(s));render(true)});
+ids.forEach(s=>on?sel.add(s):sel.delete(s));
+if(vk==='f'&&on){
+  document.querySelectorAll('#bar .btab').forEach(x=>x.classList.toggle('on',x.dataset.tab==='family'));
+  document.querySelectorAll('#bar .bpanel').forEach(p=>p.classList.toggle('on',p.dataset.tab==='family'));
+}
+render(true)});
 $('lo').onclick=()=>{try{sessionStorage.removeItem('pamurallunlocked')}catch(e){}location.reload()};
 function clearFilters(){clearTimeout(_rt);_searchGen++;setAllProg('');$('q').value='';$('mkf').value='';$('fam').value='';$('view').value='v';$('qclr').style.display='none';if(typeof resetMultiFG==='function')resetMultiFG();render()}
 const _frst=$('frst');if(_frst)_frst.onclick=()=>{clearTimeout(_rt);_searchGen++;setAllProg('');$('view').value='v';$('fam').value='';$('mkf').value='';$('qclr').style.display='none';if(typeof resetMultiFG==='function')resetMultiFG();render()};
