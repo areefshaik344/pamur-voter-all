@@ -746,6 +746,15 @@ tr.sel td:first-child{box-shadow:inset 3px 0 0 #059669}
 .allprog.show{display:flex}
 .wloading{padding:36px 16px;text-align:center;color:#475569;font:600 14px system-ui,sans-serif}
 .fmemward{display:inline-flex;align-items:center;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800;margin-left:4px;white-space:nowrap}
+.cstrip .cchip-done{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+.cstrip .cchip-done.active{background:#059669!important;color:#fff!important;border-color:#059669!important;box-shadow:0 2px 8px rgba(5,150,105,.35)}
+.cstrip .cchip-unmapped{background:#fffbeb;color:#b45309;border:1px solid #fcd34d}
+.cstrip .cchip-unmapped.active{background:#d97706!important;color:#fff!important;border-color:#d97706!important}
+.st-map{display:block;margin-top:2px;font-size:11px;font-weight:700;color:#047857;letter-spacing:.1px}
+.famdone{background:#dcfce7;color:#15803d;padding:1px 6px;border-radius:4px;font-weight:800;border:1px solid #86efac;display:inline-flex;align-items:center;gap:2px}
+.tag-done{background:#dcfce7!important;color:#15803d!important;border-color:#86efac!important;font-weight:800!important}
+.bchip-mkdone{background:#059669!important;color:#fff!important;border-color:#047857!important;font-weight:800!important}
+.bchip-togdone{background:#ecfdf5!important;color:#047857!important;border-color:#a7f3d0!important;font-weight:700!important}
 </style>
 </head>
 <body>
@@ -867,6 +876,8 @@ setTimeout(function(){var p=gEl("gpin");if(p&&!unlocked()){try{p.focus()}catch(e
 <div class="bpanel" data-tab="family">
 <div class="iwrap"><input id="fname" type="text" placeholder="Family name" list="fl"><datalist id="fl"></datalist><button type="button" class="ixc" aria-label="Clear" title="Clear"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
 <button class="bchip" id="mk">Group</button>
+<button class="bchip bchip-mkdone" id="mkdone" title="Group and mark family as completed">Group &amp; Done ✓</button>
+<button class="bchip bchip-togdone" id="togdone" title="Toggle selected voters family complete or reopen">✓ Mark Done</button>
 <button class="bchip rmv" id="ug" title="Remove"><svg class="bin" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M7 7l1 13h8l1-13"/><path d="M10 10v6M14 10v6"/></svg></button>
 <div class="iwrap"><input id="lmk" type="text" placeholder="House landmark - spot/gate/marker"><button type="button" class="ixc" aria-label="Clear" title="Clear"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
 <button class="bchip" id="lmsave">Save landmark</button>
@@ -941,6 +952,22 @@ for (const xfn in XFSEED) {
   const cur = new Set(xfams[xfn] || []);
   (XFSEED[xfn] || []).forEach(s => cur.add(Number(s)));
   if (cur.size) xfams[xfn] = [...cur].sort((a,b) => a - b);
+}
+let doneFams = new Set();
+try {
+  const _df = JSON.parse(localStorage.getItem('pamur_all_done_fams') || '[]');
+  if (Array.isArray(_df)) _df.forEach(f => { if (f) doneFams.add(f); });
+} catch(e){}
+function doneFamsSave(){
+  try { localStorage.setItem('pamur_all_done_fams', JSON.stringify([...doneFams])); } catch(e){}
+}
+let hideDoneFams = false;
+try { hideDoneFams = localStorage.getItem('pamur_hide_done_fams') === '1'; } catch(e){}
+function toggleHideDone(){
+  hideDoneFams = !hideDoneFams;
+  try { localStorage.setItem('pamur_hide_done_fams', hideDoneFams ? '1' : '0'); } catch(e){}
+  renderLimit = PAGE_SIZE;
+  render();
 }
 let sel = new Set(), sortK = 's', sortD = 1;
 
@@ -1250,8 +1277,12 @@ function hasNonDefaultMenuFilter(){
 }
 const _STD_CASTES=['Muslim','Arya Maratha','Vysya','Reddy','Hindu','Christian'];
 const _isOtherC=c=>!!c&&!_STD_CASTES.includes(c);
-function filt(){const q=$('q').value.trim().toLowerCase(),f=$('fam').value,vv=$('mkf').value;
+function filt(ignoreHideDone){const q=$('q').value.trim().toLowerCase(),f=$('fam').value,vv=$('mkf').value;
 return D.filter(r=>{
+if(!ignoreHideDone && hideDoneFams){
+  const fm=fams[r.s];
+  if(fm && doneFams.has(fm)) return false;
+}
 const m=flg[r.s]||{};if(vv==='d'&&!m.d)return false;if(vv==='u'&&!m.u)return false;if(vv==='o'&&!m.o)return false;if(vv==='t'&&!m.t)return false;if(vv==='any'&&!(m.d||m.u||m.o||m.t))return false;if(vv==='none'&&(m.d||m.u||m.o||m.t))return false;
 const pv=pty[r.s];if(vv[0]==='p'){if(vv==='pHas'&&!pv)return false;if(vv==='pNone'&&pv)return false;if(vv!=='p'&&vv!=='pHas'&&vv!=='pNone'&&pv!==vv.slice(1))return false;}const cv=cst[r.s];if(vv[0]==='c'){if(vv==='cHas'&&!cv)return false;if(vv==='cNone'&&cv)return false;if(vv==='cOther'){if(!_isOtherC(cv))return false;}else if(vv!=='c'&&vv!=='cHas'&&vv!=='cNone'&&cv!==vv.slice(1))return false;}if(m.d&&!SFLIST.d&&vv!=='d')return false;const _hm=!!(m.d||m.u||m.o||m.t);if(_hm){if(!((m.d&&(SFLIST.d||vv==='d'))||(m.u&&SFLIST.u)||(m.o&&SFLIST.o)||(m.t&&SFLIST.t)))return false}else if(!SFLIST.none)return false;if(pv){const _pk=(pv in PFLIST)?pv:'Others';if(!PFLIST[_pk])return false}else if(!PFLIST.none)return false;if(cv){const _ck=(cv in CFLIST)?cv:'Other';if(!CFLIST[_ck])return false}else if(!CFLIST['none'])return false;if(!GLIST[r.g])return false;
 const fm=fams[r.s];if(f==='__none'&&fm)return false;if(f==='__any'&&!fm)return false;if(f&&f[0]!=='_'&&fm!==f)return false;
@@ -1260,13 +1291,13 @@ if(q){const _hVar = r.h ? (r.h + ' ' + r.h.replace(/[\/-]/g, ' ') + ' ' + r.h.re
 function mcard(r){
 const ck=sel.has(r.s)?'checked':'';
 const _dm=(mob[r.s]||'').replace(/\D/g,'');const _wam=_dm.length>=10?'<a class="walink" href="https://wa.me/91'+_dm.slice(-10)+'" target="_blank" onclick="event.stopPropagation()" title="WhatsApp Chat" aria-label="WhatsApp"><svg viewBox="0 0 24 24" width="13" height="13" fill="#25d366"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/></svg></a>':'';const mobm=mob[r.s]?'<a class="moblink" href="tel:'+esc(mob[r.s])+'" onclick="event.stopPropagation()"><svg class="mico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg> '+esc(mob[r.s])+'</a>'+_wam:'';
-const famm=fams[r.s]?esc(fams[r.s]):'';
+const _isDone=!!(fams[r.s]&&doneFams.has(fams[r.s]));const famm=fams[r.s]?('<span class="famlabel'+(_isDone?' famdone':'')+'">'+(_isDone?'✓ ':'')+esc(fams[r.s])+'</span>'):'';
 const lmm=lmk[r.s]?'<span class="lmt">'+esc(lmk[r.s])+'</span>':'';
 const _ep=r.e?'<span class="mepic">'+esc(r.e)+'</span>':'';const _loc=lmm?('📍'+lmm):(r.h?'📍'+esc(r.h):'');const meta=[[r.rt&&r.rt[0]?esc(r.rt[0])+' '+esc(r.rn):'',famm].filter(Boolean).join(' · '),_loc,[_ep,mobm].filter(Boolean).join('')].filter(Boolean);
 const slipBtn=(flg[r.s]&&flg[r.s].d)?'':'<button type="button" class="slipicon" onclick="event.stopPropagation();openSlip('+r.s+')" title="Voter slip">Slip</button>';
 return '<div class="mcard'+(sel.has(r.s)?' sel':'')+((flg[r.s]&&flg[r.s].d)?' is-dead':'')+'" data-s="'+r.s+'"><input type="checkbox" '+ck+'><div class="phcol"><img loading="lazy" decoding="async" class="av s" data-ph="'+r.s+'" src="'+PH(r.s)+'" alt=""><span class="sr" data-w="'+r.w+'">'+r.s+'</span></div><div class="mcol"><div class="mi">'+esc(r.n)+(r.a!=null&&r.a!==''?'<span class="ag'+(cst[r.s]==='Muslim'?' agm':cst[r.s]==='Arya Maratha'?' ago':cst[r.s]==='Vysya'?' agv':cst[r.s]==='Reddy'?' agr':cst[r.s]==='Hindu'?' agh':'')+'">'+r.a+'</span>':'')+(flg[r.s]&&flg[r.s].t?'<svg class="tchic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 8l10 5 10-5-10-5z"/><path d="M6 10.5V15c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/></svg>':'')+'</div><div class="ms">'+meta.map(x=>'<div class="ml">'+x+'</div>').join('')+'</div><div class="mc">'+partyChip(r.s)+flagChips(r.s)+slipBtn+'</div></div></div>';}
 
-function row(r){return '<tr data-s="'+r.s+'" class="'+(sel.has(r.s)?'sel':'')+'"><td><input type="checkbox" '+(sel.has(r.s)?'checked':'')+'></td><td>'+(activeWard==='all'?('W'+r.w+' #'):'')+r.s+'</td><td><div class="tname"><img loading="lazy" decoding="async" class="av" data-ph="'+r.s+'" src="'+PH(r.s)+'" alt=""><div>'+esc(r.n)+(mob[r.s]?'<div class="mobsub">'+esc(mob[r.s])+'</div>':'')+'</div></div></td><td>'+(r.rt&&r.rt[0]||'')+': '+esc(r.rn)+'</td><td>'+(r.a??'')+'</td><td>'+r.g+'</td><td>'+(lmk[r.s]?'📍<span class="lms">'+esc(lmk[r.s])+'</span>':(r.h?'📍'+esc(r.h):''))+'</td><td>'+esc(r.e)+'</td><td>'+(fams[r.s]?'<span class="tag">'+esc(fams[r.s])+'</span>':'')+casteChip(r.s)+partyChip(r.s)+flagChips(r.s)+'</td></tr>';}
+function row(r){return '<tr data-s="'+r.s+'" class="'+(sel.has(r.s)?'sel':'')+'"><td><input type="checkbox" '+(sel.has(r.s)?'checked':'')+'></td><td>'+(activeWard==='all'?('W'+r.w+' #'):'')+r.s+'</td><td><div class="tname"><img loading="lazy" decoding="async" class="av" data-ph="'+r.s+'" src="'+PH(r.s)+'" alt=""><div>'+esc(r.n)+(mob[r.s]?'<div class="mobsub">'+esc(mob[r.s])+'</div>':'')+'</div></div></td><td>'+(r.rt&&r.rt[0]||'')+': '+esc(r.rn)+'</td><td>'+(r.a??'')+'</td><td>'+r.g+'</td><td>'+(lmk[r.s]?'📍<span class="lms">'+esc(lmk[r.s])+'</span>':(r.h?'📍'+esc(r.h):''))+'</td><td>'+esc(r.e)+'</td><td>'+(fams[r.s]?('<span class="tag'+(_isDone?' tag-done':'')+'">'+(_isDone?'✓ ':'')+esc(fams[r.s])+'</span>'):'')+casteChip(r.s)+partyChip(r.s)+flagChips(r.s)+'</td></tr>';}
 
 function groupKeyFor(r, v){
   if (v === 'h') return (activeWard === 'all' ? ('W' + r.w + ' ') : '') + (r.h || '(none)');
@@ -1300,9 +1331,19 @@ if(activeWard==='all'&&loadedWardCount()<18){
 }
 const _rowC={Muslim:0,'Arya Maratha':0,Vysya:0,Reddy:0,Hindu:0,Christian:0,Other:0,none:0};
 for(let i=0;i<rows.length;i++){const c=cst[rows[i].s];const k=!c?'none':_STD_CASTES.includes(c)?c:'Other';_rowC[k]++;}
-const _hasNarrow=!!($('q').value.trim()||$('fam').value||_mkVal||hasNonDefaultMenuFilter());
+const _hasNarrow=!!($('q').value.trim()||$('fam').value||_mkVal||hasNonDefaultMenuFilter()||hideDoneFams);
 const _liveAll=_baseC.total;
+const _baseFilt = filt(true);
+const _totInScope = _baseFilt.length;
+const _mappedInScope = _baseFilt.filter(r => !!fams[r.s]).length;
+const _doneInScope = _baseFilt.filter(r => !!(fams[r.s] && doneFams.has(fams[r.s]))).length;
+const _leftInScope = _totInScope - _mappedInScope;
+const _famsInScope = new Set(_baseFilt.map(r => fams[r.s]).filter(Boolean));
+const _doneFamsInScope = new Set([..._famsInScope].filter(fn => doneFams.has(fn)));
+
 const _allPill='<button type="button" class="cchip-n'+(_mkVal===''?' active':'')+'" id="allcbadge" title="All castes">All '+(!_hasNarrow?_liveAll:(rows.length+'/'+_liveAll))+'</button>';
+const _donePill='<button type="button" class="cchip-n cchip-done'+(hideDoneFams?' active':'')+'" id="hidedonebadge" title="Toggle hide completed families">'+(hideDoneFams?'✓ Done Hidden (':'✓ Hide Done (') + _doneFamsInScope.size + ' fams · ' + _doneInScope + ' v)</button>';
+const _unmappedPill='<button type="button" class="cchip-n cchip-unmapped'+($('fam').value==='__none'?' active':'')+'" id="unmappedbadge" title="Click to show unmapped only">⏳ Unmapped ' + _leftInScope + ' left</button>';
 const _mkPill=(id,cls,val,lbl,key)=>{const t=_baseC[key]||0,c=_rowC[key]||0;if(!t&&_mkVal!==val)return '';return '<button type="button" class="'+cls+(_mkVal===val?' active':'')+'" id="'+id+'" title="Filter '+lbl+'">'+lbl+' '+(!_hasNarrow?t:(c+'/'+t))+'</button>';};
 const _mPill=_mkPill('mbadge','ag agm stm','cMuslim','Muslim','Muslim');
 const _amPill=_mkPill('ambadge','ag ago stm','cArya Maratha','AM','Arya Maratha');
@@ -1312,12 +1353,15 @@ const _hPill=_mkPill('hbadge','cchip-n cchip-h','cHindu','Hindu','Hindu');
 const _chrPill=_mkPill('cbadge','cchip-n cchip-c','cChristian','Christian','Christian');
 const _oPill=_mkPill('obadge','cchip-n cchip-o','cOther','Other','Other');
 const _uPill=_mkPill('ubadge','cchip-n','cNone','No caste','none');
-const _cStrip='<div class="cstrip" id="cstrip">'+_allPill+_mPill+_vPill+_rPill+_amPill+_hPill+_chrPill+_oPill+_uPill+'</div>';
+const _cStrip='<div class="cstrip" id="cstrip">'+_allPill+_donePill+_unmappedPill+_mPill+_vPill+_rPill+_amPill+_hPill+_chrPill+_oPill+_uPill+'</div>';
 const scopeTxt = activeWard === 'all' ? (rows.length + ' shown · ' + D.length + '/' + TOTAL_ALL_VOTERS + ' loaded (' + _liveAll + ' live)') : ('W' + activeWard + ' · ' + rows.length + ' of ' + D.length + ' voters');
-$('st').innerHTML=_cStrip+'<div class="st-line">'+scopeTxt+' · '+rows.filter(r=>r.g==='M').length+'M '+rows.filter(r=>r.g==='F').length+'F · '+names().length+' families</div>';
+const mapTxt = '🎯 <b>' + _doneFamsInScope.size + '</b> fams done (' + _doneInScope + ' voters) · <b>' + _mappedInScope + '</b> mapped · <b style="color:#d97706">' + _leftInScope + '</b> unmapped left';
+$('st').innerHTML=_cStrip+'<div class="st-line">'+scopeTxt+' · '+rows.filter(r=>r.g==='M').length+'M '+rows.filter(r=>r.g==='F').length+'F<div class="st-map">'+mapTxt+'</div></div>';
 if($('cstrip'))$('cstrip').scrollLeft=_csScroll;
 const _togC=v=>{const f=$('mkf');f.value=(!v||f.value===v)?'':v;renderLimit=PAGE_SIZE;render();if(activeWard==='all'&&f.value&&nextUnloadedWard()){_searchGen++;streamRemainingWards(_searchGen);}};
 if($('allcbadge'))$('allcbadge').onclick=()=>_togC('');
+if($('hidedonebadge'))$('hidedonebadge').onclick=()=>toggleHideDone();
+if($('unmappedbadge'))$('unmappedbadge').onclick=()=>{const f=$('fam');f.value=(f.value==='__none'?'':'__none');updFamHl();onFilterChanged();};
 if($('mbadge'))$('mbadge').onclick=()=>_togC('cMuslim');
 if($('ambadge'))$('ambadge').onclick=()=>_togC('cArya Maratha');
 if($('vbadge'))$('vbadge').onclick=()=>_togC('cVysya');
@@ -1498,6 +1542,40 @@ $('mk').onclick=()=>{
   render(true);
   const ws = [...new Set(picked.map(wardOf))].sort((a,b)=>a-b);
   showToast('Family "' + n + '" (' + picked.length + (ws.length>1?(' across W'+ws.join(',W')):'') + ')');
+};
+$('mkdone').onclick=()=>{
+  const n=$('fname').value.trim();
+  if(!n)return $('fname').focus();
+  if(!sel.size)return alert('Select voters first');
+  const picked = Array.from(sel);
+  removeFromCrossWardFamilies(picked);
+  picked.forEach(s=>{fams[s]=n});
+  doneFams.add(n);
+  save();
+  doneFamsSave();
+  registerCrossWardFamily(n, picked);
+  sel.clear();
+  $('fname').value='';
+  refreshFam();
+  render(true);
+  const ws = [...new Set(picked.map(wardOf))].sort((a,b)=>a-b);
+  showToast('Family "' + n + '" marked Complete ✓ (' + picked.length + ' voters' + (ws.length>1?(' across W'+ws.join(',W')):'') + ')');
+};
+$('togdone').onclick=()=>{
+  if(!sel.size)return alert('Select voters first');
+  const pickedFams = new Set(Array.from(sel).map(s=>fams[s]).filter(Boolean));
+  if(!pickedFams.size)return alert('Selected voters have no family name yet. Type a family name and click Group & Done.');
+  const allDone = [...pickedFams].every(fn=>doneFams.has(fn));
+  if(allDone){
+    pickedFams.forEach(fn=>doneFams.delete(fn));
+    showToast('Reopened ' + pickedFams.size + ' family(s)');
+  }else{
+    pickedFams.forEach(fn=>doneFams.add(fn));
+    showToast('Marked ' + pickedFams.size + ' family(s) Complete ✓');
+  }
+  doneFamsSave();
+  refreshFam();
+  render(true);
 };
 $('ug').onclick=()=>{
   const picked = Array.from(sel);
@@ -1705,11 +1783,12 @@ $('exp').onclick=()=>{
   } else {
     const out={fams:Object.assign({},fams),flg:Object.assign({},flg),pty:Object.assign({},pty),mob:Object.assign({},mob),oos:Object.assign({},oos),cst:Object.assign({},cst),lmk:Object.assign({},lmk),xfams};
     for(let w=1;w<=18;w++){if(loadedWards[w])continue;const rd=(suf,dst)=>{try{Object.assign(dst,JSON.parse(localStorage.getItem('pamur'+w+suf)||'{}'))}catch(e){}};rd('fams',out.fams);rd('flags',out.flg);rd('pty',out.pty);rd('mob',out.mob);rd('oos',out.oos);rd('cst',out.cst);rd('lmk',out.lmk);}
+    out.doneFams = Array.from(doneFams);
     dl('pamur-all-wards-data.json',JSON.stringify(out),'application/json');
   }
 };
 $('imp').onclick=()=>$('file').click();
-$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);const apply=(src,dst)=>{for(const k in src)dst[k]=src[k]};if(o&&o.fams!==undefined){apply(o.fams||{},fams);apply(o.flg||{},flg);apply(o.pty||{},pty);apply(o.mob||{},mob);apply(o.oos||{},oos);apply(o.cst||{},cst);apply(o.lmk||{},lmk);if(o.xfams){apply(o.xfams,xfams);xfamSave()}}else{apply(o||{},fams)}const mergeStore=(w,suffix,src)=>{try{const cur=JSON.parse(localStorage.getItem('pamur'+w+suffix)||'{}');let ch=false;for(const k in src){if(wardOf(k)===w){cur[k]=src[k];ch=true;}}if(ch||loadedWards[w])localStorage.setItem('pamur'+w+suffix,JSON.stringify(cur));}catch(err){}};for(let w=1;w<=18;w++){if(loadedWards[w]){_saveWardMap(w,'fams',fams);_saveWardMap(w,'flags',flg);_saveWardMap(w,'pty',pty);_saveWardMap(w,'mob',mob);_saveWardMap(w,'oos',oos);_saveWardMap(w,'cst',cst);_saveWardMap(w,'lmk',lmk)}else{mergeStore(w,'fams',fams);mergeStore(w,'flags',flg);mergeStore(w,'pty',pty);mergeStore(w,'mob',mob);mergeStore(w,'oos',oos);mergeStore(w,'cst',cst);mergeStore(w,'lmk',lmk)}}refreshFam();render()}catch(x){alert('Invalid file')}finally{e.target.value='';}})};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);const apply=(src,dst)=>{for(const k in src)dst[k]=src[k]};if(o&&o.fams!==undefined){apply(o.fams||{},fams);apply(o.flg||{},flg);apply(o.pty||{},pty);apply(o.mob||{},mob);apply(o.oos||{},oos);apply(o.cst||{},cst);apply(o.lmk||{},lmk);if(o.xfams){apply(o.xfams,xfams);xfamSave()};if(o.doneFams&&Array.isArray(o.doneFams)){o.doneFams.forEach(f=>doneFams.add(f));doneFamsSave();}}else{apply(o||{},fams)}const mergeStore=(w,suffix,src)=>{try{const cur=JSON.parse(localStorage.getItem('pamur'+w+suffix)||'{}');let ch=false;for(const k in src){if(wardOf(k)===w){cur[k]=src[k];ch=true;}}if(ch||loadedWards[w])localStorage.setItem('pamur'+w+suffix,JSON.stringify(cur));}catch(err){}};for(let w=1;w<=18;w++){if(loadedWards[w]){_saveWardMap(w,'fams',fams);_saveWardMap(w,'flags',flg);_saveWardMap(w,'pty',pty);_saveWardMap(w,'mob',mob);_saveWardMap(w,'oos',oos);_saveWardMap(w,'cst',cst);_saveWardMap(w,'lmk',lmk)}else{mergeStore(w,'fams',fams);mergeStore(w,'flags',flg);mergeStore(w,'pty',pty);mergeStore(w,'mob',mob);mergeStore(w,'oos',oos);mergeStore(w,'cst',cst);mergeStore(w,'lmk',lmk)}}refreshFam();render()}catch(x){alert('Invalid file')}finally{e.target.value='';}})};
 
 $('lb').onclick=()=>$('lb').style.display='none';addEventListener('resize',hh);addEventListener('scroll',()=>{document.querySelector('header').classList.toggle('sc',scrollY>4)},{passive:true});
 
