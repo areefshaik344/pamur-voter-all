@@ -762,6 +762,9 @@ tr.sel td:first-child{box-shadow:inset 3px 0 0 #059669}
 .bdonequick:active{transform:scale(.95)}
 .bartop-actions{display:inline-flex;align-items:center;gap:6px}
 .famlabel{cursor:pointer}
+header{transition:transform .3s cubic-bezier(.22,.61,.36,1),box-shadow .3s}
+header.hidebar{transform:translateY(-102%);pointer-events:none}
+header.hidebar.sc{box-shadow:none}
 </style>
 </head>
 <body>
@@ -1331,7 +1334,7 @@ const _ep=r.e?'<span class="mepic">'+esc(r.e)+'</span>':'';const _loc=lmm?('📍
 const slipBtn=(flg[r.s]&&flg[r.s].d)?'':'<button type="button" class="slipicon" onclick="event.stopPropagation();openSlip('+r.s+')" title="Voter slip">Slip</button>';
 return '<div class="mcard'+(sel.has(r.s)?' sel':'')+((flg[r.s]&&flg[r.s].d)?' is-dead':'')+'" data-s="'+r.s+'"><input type="checkbox" '+ck+'><div class="phcol"><img loading="lazy" decoding="async" class="av s" data-ph="'+r.s+'" src="'+PH(r.s)+'" alt=""><span class="sr" data-w="'+r.w+'">'+r.s+'</span></div><div class="mcol"><div class="mi">'+esc(r.n)+(r.a!=null&&r.a!==''?'<span class="ag'+(cst[r.s]==='Muslim'?' agm':cst[r.s]==='Arya Maratha'?' ago':cst[r.s]==='Vysya'?' agv':cst[r.s]==='Reddy'?' agr':cst[r.s]==='Hindu'?' agh':'')+'">'+r.a+'</span>':'')+(flg[r.s]&&flg[r.s].t?'<svg class="tchic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 8l10 5 10-5-10-5z"/><path d="M6 10.5V15c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/></svg>':'')+'</div><div class="ms">'+meta.map(x=>'<div class="ml">'+x+'</div>').join('')+'</div><div class="mc">'+partyChip(r.s)+flagChips(r.s)+slipBtn+'</div></div></div>';}
 
-function row(r){return '<tr data-s="'+r.s+'" class="'+(sel.has(r.s)?'sel':'')+'"><td><input type="checkbox" '+(sel.has(r.s)?'checked':'')+'></td><td>'+(activeWard==='all'?('W'+r.w+' #'):'')+r.s+'</td><td><div class="tname"><img loading="lazy" decoding="async" class="av" data-ph="'+r.s+'" src="'+PH(r.s)+'" alt=""><div>'+esc(r.n)+(mob[r.s]?'<div class="mobsub">'+esc(mob[r.s])+'</div>':'')+'</div></div></td><td>'+(r.rt&&r.rt[0]||'')+': '+esc(r.rn)+'</td><td>'+(r.a??'')+'</td><td>'+r.g+'</td><td>'+(lmk[r.s]?'📍<span class="lms">'+esc(lmk[r.s])+'</span>':(r.h?'📍'+esc(r.h):''))+'</td><td>'+esc(r.e)+'</td><td>'+(fams[r.s]?('<span class="tag'+(_isDone?' tag-done':'')+'">'+(_isDone?'✓ ':'')+esc(fams[r.s])+'</span>'):'')+casteChip(r.s)+partyChip(r.s)+flagChips(r.s)+'</td></tr>';}
+function row(r){const _rf=fams[r.s]||'';const _isDone=!!(_rf&&(doneFams.has(_rf)||doneFams.has('W'+r.w+' · '+_rf)));return '<tr data-s="'+r.s+'" class="'+(sel.has(r.s)?'sel':'')+'"><td><input type="checkbox" '+(sel.has(r.s)?'checked':'')+'></td><td>'+(activeWard==='all'?('W'+r.w+' #'):'')+r.s+'</td><td><div class="tname"><img loading="lazy" decoding="async" class="av" data-ph="'+r.s+'" src="'+PH(r.s)+'" alt=""><div>'+esc(r.n)+(mob[r.s]?'<div class="mobsub">'+esc(mob[r.s])+'</div>':'')+'</div></div></td><td>'+(r.rt&&r.rt[0]||'')+': '+esc(r.rn)+'</td><td>'+(r.a??'')+'</td><td>'+r.g+'</td><td>'+(lmk[r.s]?'📍<span class="lms">'+esc(lmk[r.s])+'</span>':(r.h?'📍'+esc(r.h):''))+'</td><td>'+esc(r.e)+'</td><td>'+(fams[r.s]?('<span class="tag'+(_isDone?' tag-done':'')+'">'+(_isDone?'✓ ':'')+esc(fams[r.s])+'</span>'):'')+casteChip(r.s)+partyChip(r.s)+flagChips(r.s)+'</td></tr>';}
 
 function groupKeyFor(r, v){
   if (v === 'h') return (activeWard === 'all' ? ('W' + r.w + ' ') : '') + (r.h || '(none)');
@@ -1845,7 +1848,12 @@ $('exp').onclick=()=>{
 $('imp').onclick=()=>$('file').click();
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);const apply=(src,dst)=>{for(const k in src)dst[k]=src[k]};if(o&&o.fams!==undefined){apply(o.fams||{},fams);apply(o.flg||{},flg);apply(o.pty||{},pty);apply(o.mob||{},mob);apply(o.oos||{},oos);apply(o.cst||{},cst);apply(o.lmk||{},lmk);if(o.xfams){apply(o.xfams,xfams);xfamSave()};if(o.doneFams&&Array.isArray(o.doneFams)){o.doneFams.forEach(f=>doneFams.add(f));doneFamsSave();}}else{apply(o||{},fams)}const mergeStore=(w,suffix,src)=>{try{const cur=JSON.parse(localStorage.getItem('pamur'+w+suffix)||'{}');let ch=false;for(const k in src){if(wardOf(k)===w){cur[k]=src[k];ch=true;}}if(ch||loadedWards[w])localStorage.setItem('pamur'+w+suffix,JSON.stringify(cur));}catch(err){}};for(let w=1;w<=18;w++){if(loadedWards[w]){_saveWardMap(w,'fams',fams);_saveWardMap(w,'flags',flg);_saveWardMap(w,'pty',pty);_saveWardMap(w,'mob',mob);_saveWardMap(w,'oos',oos);_saveWardMap(w,'cst',cst);_saveWardMap(w,'lmk',lmk)}else{mergeStore(w,'fams',fams);mergeStore(w,'flags',flg);mergeStore(w,'pty',pty);mergeStore(w,'mob',mob);mergeStore(w,'oos',oos);mergeStore(w,'cst',cst);mergeStore(w,'lmk',lmk)}}refreshFam();render()}catch(x){alert('Invalid file')}finally{e.target.value='';}})};
 
-$('lb').onclick=()=>$('lb').style.display='none';addEventListener('resize',hh);addEventListener('scroll',()=>{document.querySelector('header').classList.toggle('sc',scrollY>4)},{passive:true});
+$('lb').onclick=()=>$('lb').style.display='none';addEventListener('resize',hh);let _sy=0;
+addEventListener('scroll',()=>{const y=scrollY;const h=document.querySelector('header');if(!h)return;const km=$('kmenu');const kmOpen=!!(km&&km.style.display!=='none');const ae=document.activeElement;const focusIn=!!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName));
+if(y>_sy+2&&y>30&&!kmOpen&&!focusIn)h.classList.add('hidebar');
+else if(y<_sy-2||y<=14)h.classList.remove('hidebar');
+h.classList.toggle('sc',y>4);
+_sy=y;},{passive:true});
 
 $('kb').onclick=e=>{e.stopPropagation();toggleKmenu()};
 function clampKmenu(){const m=$('kmenu');if(!m||m.style.display==='none')return;const kb=$('kb');const r=(kb&&typeof kb.getBoundingClientRect==='function')?kb.getBoundingClientRect():{right:80,bottom:40,top:0};const vw=(typeof innerWidth==='number'&&innerWidth>0)?innerWidth:((document.documentElement&&document.documentElement.clientWidth)||375),vh=(typeof innerHeight==='number'&&innerHeight>0)?innerHeight:((document.documentElement&&document.documentElement.clientHeight)||800);m.style.maxHeight='';const mw=m.offsetWidth||176;let L=r.right-mw,T=r.bottom+6;if(L<8)L=8;if(L+mw>vw-8)L=Math.max(8,vw-8-mw);const availBelow=vh-T-10;if(availBelow<200&&r.top>availBelow){const mh=Math.min(m.scrollHeight||260,r.top-12);T=Math.max(8,r.top-mh-6);m.style.maxHeight=Math.max(160,r.top-12)+'px';}else{m.style.maxHeight=Math.max(180,availBelow)+'px';}m.style.overflowY='auto';m.style.left=L+'px';m.style.top=T+'px';}
